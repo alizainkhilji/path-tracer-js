@@ -1,0 +1,13 @@
+{
+  "name": "path-tracer-js",
+  "version": "1.0.0",
+  "description": "Physically-based path tracer from scratch: BVH acceleration, diffuse/metal/glass materials, anti-aliasing and gamma correction",
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node examples/demo.js"
+  },
+  "license": "MIT",
+  "author": "Ali Zain"
+}

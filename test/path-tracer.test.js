@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {vec,Vec3,Ray,Sphere,AABB,BVHNode,hitBruteForce,Lambertian,Metal,Dielectric,render,toPPM,mulberry32} from '../src/index.js';
+test('vector math: dot, cross, reflect',()=>{assert.equal(vec(1,2,3).dot(vec(4,5,6)),32);assert.deepEqual(vec(1,0,0).cross(vec(0,1,0)),vec(0,0,1));assert.deepEqual(Vec3.reflect(vec(1,-1,0),vec(0,1,0)),vec(1,1,0))});
+test('sphere intersection finds nearest root and normal',()=>{const s=new Sphere(vec(0,0,-1),.5,new Lambertian(vec(1,0,0)));const h=s.hit(new Ray(vec(0,0,0),vec(0,0,-1)),.001,Infinity);assert.equal(h.t,.5);assert.deepEqual(h.normal,vec(0,0,1));assert.equal(s.hit(new Ray(vec(0,2,0),vec(0,0,-1)),.001,Infinity),null)});
+test('AABB slab test',()=>{const b=new AABB(vec(-1,-1,-1),vec(1,1,1));assert.equal(b.hit(new Ray(vec(0,0,5),vec(0,0,-1)),0,Infinity),true);assert.equal(b.hit(new Ray(vec(5,0,5),vec(0,0,-1)),0,Infinity),false)});
+test('BVH matches brute force on a random scene',()=>{const rng=mulberry32(7);const objs=Array.from({length:60},()=>new Sphere(vec(rng()*10-5,rng()*6-3,-2-rng()*8),.3+rng()*.5,new Lambertian(vec(1,1,1))));const bvh=new BVHNode(objs);
+ for(let i=0;i<200;i++){const ray=new Ray(vec(0,0,3),vec(rng()-.5,rng()-.5,-1));const a=bvh.hit(ray,.001,Infinity),b=hitBruteForce(objs,ray,.001,Infinity);assert.equal(a?.t??null,b?.t??null)}});
+test('metal reflects, glass refracts or reflects by Schlick',()=>{const hit={point:vec(0,0,0),normal:vec(0,1,0),frontFace:true};const rng=mulberry32(1);
+ const m=new Metal(vec(.9,.9,.9),0).scatter(new Ray(vec(0,1,0),vec(1,-1,0)),hit,rng);assert.ok(m.scattered.direction.y>0);
+ const g=new Dielectric(1.5).scatter(new Ray(vec(0,1,0),vec(0,-1,0)),hit,rng);assert.ok(g.scattered.direction.y<0)});
+test('render is deterministic and PPM is well formed',()=>{const world=[new Sphere(vec(0,0,-1),.5,new Lambertian(vec(.2,.4,.8)))];const a=render(world,{width:16,height:9,samples:4,seed:3}),b=render(world,{width:16,height:9,samples:4,seed:3});
+ assert.deepEqual([...a.pixels],[...b.pixels]);assert.ok(toPPM(a).startsWith('P3\n16 9\n255\n'));assert.ok([...a.pixels].every(v=>v>=0&&v<=1.01))});
